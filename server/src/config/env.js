@@ -14,7 +14,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 5000),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/audiolock_share',
+  mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/kryptostorage',
   jwtAccessSecret: process.env.JWT_ACCESS_SECRET || 'dev-access-secret-change-before-production',
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret-change-before-production',
   accessTokenTtl: process.env.ACCESS_TOKEN_TTL || '15m',

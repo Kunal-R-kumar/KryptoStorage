@@ -20,7 +20,7 @@ export async function uploadEncrypted(buffer, originalName) {
 
   const result = await new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { resource_type: 'raw', folder: 'audiolock/encrypted', public_id: `${Date.now()}-${originalName}.enc` },
+      { resource_type: 'raw', folder: 'kryptostorage/encrypted', public_id: `${Date.now()}-${originalName}.enc` },
       (error, uploaded) => (error ? reject(error) : resolve(uploaded))
     );
     stream.end(buffer);

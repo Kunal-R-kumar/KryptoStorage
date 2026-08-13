@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-describe('AudioLock client', () => {
+describe('Kryptostorage client', () => {
   it('has a runnable test suite', () => {
-    expect('AudioLock Share').toContain('AudioLock');
+    expect('Kryptostorage').toContain('Kryptostorage');
   });
 });

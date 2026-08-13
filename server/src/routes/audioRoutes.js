@@ -8,7 +8,7 @@ import { decryptValidator, idParam, listAudioValidator } from '../validators/aud
 export const audioRouter = Router();
 
 audioRouter.use(requireAuth);
-audioRouter.post('/upload', upload.single('audio'), uploadAudio);
+audioRouter.post('/upload', upload.array('audio', 20), uploadAudio);
 audioRouter.get('/', listAudioValidator, validate, listAudio);
 audioRouter.post('/decrypt', decryptValidator, validate, decryptAudio);
 audioRouter.get('/:id', idParam, validate, getAudio);

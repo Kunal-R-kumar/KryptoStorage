@@ -15,8 +15,8 @@ export function ToastProvider({ children }) {
 
   useEffect(() => {
     const handler = (event) => showToast(event.detail.title, event.detail.body, event.detail.type);
-    window.addEventListener('audiolock-toast', handler);
-    return () => window.removeEventListener('audiolock-toast', handler);
+    window.addEventListener('kryptostorage-toast', handler);
+    return () => window.removeEventListener('kryptostorage-toast', handler);
   }, []);
 
   return (

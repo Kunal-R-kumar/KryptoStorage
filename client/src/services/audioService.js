@@ -1,9 +1,10 @@
 import { http } from '../api/http';
 
 export const audioService = {
-  upload: (file, onUploadProgress) => {
+  upload: (files, onUploadProgress) => {
     const form = new FormData();
-    form.append('audio', file);
+    const uploadFiles = Array.isArray(files) ? files : [files];
+    uploadFiles.forEach((file) => form.append('audio', file));
     return http.post('/audio/upload', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress

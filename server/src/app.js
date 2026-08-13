@@ -27,7 +27,7 @@ export function createApp() {
   app.use(apiLimiter);
   if (env.nodeEnv !== 'test') app.use(morgan('combined'));
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'AudioLock Share' }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'Kryptostorage' }));
   app.get('/api/csrf-token', issueCsrfToken);
   app.use('/api/files', requireAuth, express.static(path.resolve('uploads/encrypted')));
   app.use('/api', csrfGuard);

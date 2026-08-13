@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "AudioLock Share",
+    "name": "Kryptostorage",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -18,7 +18,7 @@
         "method": "POST",
         "header": [{ "key": "x-csrf-token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }],
         "url": "{{baseUrl}}/auth/register",
-        "body": { "mode": "raw", "raw": "{\"fullName\":\"Asha Rao\",\"email\":\"asha@example.com\",\"password\":\"AudioLock#2026\"}" }
+        "body": { "mode": "raw", "raw": "{\"fullName\":\"Asha Rao\",\"email\":\"asha@example.com\",\"password\":\"Kryptostorage#2026\"}" }
       }
     },
     {
@@ -27,7 +27,7 @@
         "method": "POST",
         "header": [{ "key": "x-csrf-token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }],
         "url": "{{baseUrl}}/auth/login",
-        "body": { "mode": "raw", "raw": "{\"email\":\"asha@example.com\",\"password\":\"AudioLock#2026\"}" }
+        "body": { "mode": "raw", "raw": "{\"email\":\"asha@example.com\",\"password\":\"Kryptostorage#2026\"}" }
       }
     },
     {

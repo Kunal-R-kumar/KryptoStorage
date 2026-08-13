@@ -6,7 +6,7 @@ async function start() {
   await connectDb();
   const app = createApp();
   app.listen(env.port, () => {
-    console.log(`AudioLock Share API listening on ${env.port}`);
+    console.log(`Kryptostorage API listening on ${env.port}`);
   });
 }
 

@@ -4,7 +4,7 @@ import { AudioFile } from '../src/models/AudioFile.js';
 import { Share } from '../src/models/Share.js';
 import { createUserKeyPair, hashSecret } from '../src/utils/crypto.js';
 
-const samplePassword = 'AudioLock#2026';
+const samplePassword = 'Kryptostorage#2026';
 const sampleRecovery = 'anchor brisk copper dawn ember frost garden harbor ivory jungle keystone lantern';
 
 async function upsertUser(fullName, email, role = 'user') {

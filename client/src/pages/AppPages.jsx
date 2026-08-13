@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, Download, FileAudio, Info, Inbox, Play, Search, Send, Trash2, UploadCloud, Users, ShieldAlert } from 'lucide-react';
+import { CheckCheck, Download, Eye, FileAudio, FileImage, FileVideo, Info, Inbox, Play, Search, Send, Trash2, UploadCloud, Users, ShieldAlert } from 'lucide-react';
 import { audioService } from '../services/audioService';
 import { shareService } from '../services/shareService';
 import { userService } from '../services/userService';
@@ -17,6 +17,47 @@ function SeenTick({ viewed }) {
 function personLabel(user) {
   if (!user) return 'Unknown user';
   return `${user.fullName || 'Unnamed user'} (${user.email})`;
+}
+
+function mediaKind(file) {
+  const mimeType = file?.mimeType || '';
+  if (mimeType.startsWith('image/')) return 'image';
+  if (mimeType.startsWith('video/')) return 'video';
+  if (mimeType.startsWith('audio/')) return 'audio';
+  return 'file';
+}
+
+function mediaLabel(file) {
+  const labels = { image: 'Image', video: 'Video', audio: 'Audio', file: 'File' };
+  return labels[mediaKind(file)];
+}
+
+function primaryAction(file) {
+  return mediaKind(file) === 'image'
+    ? { label: 'Show', Icon: Eye, ready: 'Ready to show', viewing: 'Showing' }
+    : { label: 'Play', Icon: Play, ready: 'Ready to play', viewing: 'Playing' };
+}
+
+function permissionLabel(permission) {
+  return permission === 'download' ? 'View/play, download, and re-share' : 'View/play only';
+}
+
+function MediaFileIcon({ file }) {
+  const kind = mediaKind(file);
+  const Icon = kind === 'image' ? FileImage : kind === 'video' ? FileVideo : FileAudio;
+  return <Icon className="h-5 w-5" />;
+}
+
+function MediaPreview({ url, file }) {
+  if (!url || !file) return null;
+  const kind = mediaKind(file);
+  if (kind === 'image') {
+    return <img className="max-h-[70vh] w-full rounded-md object-contain" src={url} alt={file.originalName} />;
+  }
+  if (kind === 'video') {
+    return <video controls className="max-h-[70vh] w-full rounded-md bg-black" src={url} />;
+  }
+  return <audio controls className="w-full" src={url} />;
 }
 
 function ReceiverListDialog({ open, shares, onClose, onDelete, onPermission }) {
@@ -38,8 +79,8 @@ function ReceiverListDialog({ open, shares, onClose, onDelete, onPermission }) {
               <div className="grid gap-2 sm:flex sm:flex-wrap">
                 {onPermission && (
                   <Select label="Rule" value={share.permission} onChange={(e) => onPermission(share.id, e.target.value)}>
-                    <option value="download">Play, download, and re-share</option>
-                    <option value="listen">Play only</option>
+                    <option value="download">{permissionLabel('download')}</option>
+                    <option value="listen">{permissionLabel('listen')}</option>
                   </Select>
                 )}
               </div>
@@ -62,7 +103,7 @@ function FileCard({ audio, actions, meta, viewed }) {
     <Card className="flex w-full flex-col gap-3 p-4">
       <div className="flex items-start gap-3 min-w-0">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
-          <FileAudio className="h-5 w-5" />
+          <MediaFileIcon file={audio} />
         </div>
 
         <div className="flex-1 min-w-0">
@@ -84,6 +125,7 @@ function FileCard({ audio, actions, meta, viewed }) {
           >
             {meta || `${(audio.size / 1024 / 1024).toFixed(2)} MB`}
           </p>
+          <p className="mt-1 text-xs text-slate-400">{mediaLabel(audio)} file</p>
         </div>
       </div>
 
@@ -182,8 +224,8 @@ function ExistingReceivers({ shares, onPermission, onRevoke, onApplyAll, onStopS
               value={allPermission}
               onChange={(e) => setAllPermission(e.target.value)}
             >
-              <option value="download">Play, download, and re-share</option>
-              <option value="listen">Play only</option>
+              <option value="download">{permissionLabel('download')}</option>
+              <option value="listen">{permissionLabel('listen')}</option>
             </Select>
           </div>
 
@@ -239,8 +281,8 @@ function ExistingReceivers({ shares, onPermission, onRevoke, onApplyAll, onStopS
               value={share.permission}
               onChange={(e) => onPermission(share.id, e.target.value)}
             >
-              <option value="download">Play, download, and re-share</option>
-              <option value="listen">Play only</option>
+              <option value="download">{permissionLabel('download')}</option>
+              <option value="listen">{permissionLabel('listen')}</option>
             </Select>
 
             <Button
@@ -265,7 +307,7 @@ export function Dashboard() {
     <div className="grid gap-5">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold dark:text-white">Dashboard</h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">Recent encrypted audio activity and sharing status.</p>
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">Recent encrypted media activity and sharing status.</p>
       </div>
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
         <Card><p className="text-sm text-slate-500">Uploaded</p><p className="text-2xl sm:text-3xl font-bold dark:text-white">{audio.data?.total || 0}</p></Card>
@@ -274,7 +316,7 @@ export function Dashboard() {
       </div>
       <section className="grid gap-3">
         <h2 className="text-lg sm:text-xl font-semibold dark:text-white">Recent files</h2>
-        {audio.isLoading ? <Skeleton className="h-32" /> : audio.data?.items?.length ? <div className="grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">{audio.data.items.map((item) => <FileCard key={item.id} audio={item} />)}</div> : <EmptyState icon={UploadCloud} title="No files yet" body="Upload an audio file to encrypt it for storage." action={<Button onClick={() => location.assign('/app/upload')}>Upload audio</Button>} />}
+        {audio.isLoading ? <Skeleton className="h-32" /> : audio.data?.items?.length ? <div className="grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">{audio.data.items.map((item) => <FileCard key={item.id} audio={item} />)}</div> : <EmptyState icon={UploadCloud} title="No files yet" body="Upload an audio, image, or video file to encrypt it for storage." action={<Button onClick={() => location.assign('/app/upload')}>Upload media</Button>} />}
       </section>
     </div>
   );
@@ -297,7 +339,7 @@ export function MyUploads() {
           <h1 className="text-2xl sm:text-3xl font-bold dark:text-white">My uploads</h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">All files you uploaded, including files that are not shared with anyone yet.</p>
         </div>
-        <Button className="w-full sm:w-auto shrink-0" onClick={() => location.assign('/app/upload')}><UploadCloud className="h-4 w-4" />Upload audio</Button>
+        <Button className="w-full sm:w-auto shrink-0" onClick={() => location.assign('/app/upload')}><UploadCloud className="h-4 w-4" />Upload media</Button>
       </div>
       <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
         <Card><p className="text-sm text-slate-500">Total uploads</p><p className="text-2xl sm:text-3xl font-bold dark:text-white">{items.length}</p></Card>
@@ -331,112 +373,100 @@ export function MyUploads() {
             );
           })}
         </div>
-      ) : <EmptyState icon={UploadCloud} title="No uploads yet" body="Uploaded and unshared files will appear here." action={<Button onClick={() => location.assign('/app/upload')}>Upload audio</Button>} />}
+      ) : <EmptyState icon={UploadCloud} title="No uploads yet" body="Uploaded and unshared files will appear here." action={<Button onClick={() => location.assign('/app/upload')}>Upload media</Button>} />}
     </div>
   );
 }
 
 export function Upload() {
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
   const [progress, setProgress] = useState(0);
-  const [uploadedAudio, setUploadedAudio] = useState(null);
+  const [uploadedAudios, setUploadedAudios] = useState([]);
   const [recipients, setRecipients] = useState([]);
   const [permission, setPermission] = useState('download');
   const inputRef = useRef(null);
   const { show } = useToast();
   const qc = useQueryClient();
   const mutation = useMutation({
-    mutationFn: () => audioService.upload(file, (event) => setProgress(Math.round((event.loaded * 100) / event.total))),
+    mutationFn: () => audioService.upload(files, (event) => setProgress(Math.round((event.loaded * 100) / event.total))),
     onSuccess: (data) => {
-      show('Upload encrypted', 'Now share it with a registered recipient.');
-      setUploadedAudio(data.audio);
-      setFile(null);
+      const items = data.items || (data.audio ? [data.audio] : []);
+      show('Uploads encrypted', `${items.length} file${items.length === 1 ? '' : 's'} ready to share.`);
+      setUploadedAudios(items);
+      setFiles([]);
       setProgress(0);
       qc.invalidateQueries({ queryKey: ['audio'] });
     }
   });
-  const uploadedDetails = useQuery({
-    queryKey: ['audio', uploadedAudio?.id],
-    queryFn: () => audioService.get(uploadedAudio.id),
-    enabled: Boolean(uploadedAudio?.id)
-  });
   const shareMutation = useMutation({
-    mutationFn: () => Promise.all(recipients.map((recipient) => shareService.create({ audioId: uploadedAudio.id, receiverEmail: recipient.email, permission }))),
+    mutationFn: () => Promise.all(uploadedAudios.flatMap((audio) => (
+      recipients.map((recipient) => shareService.create({ audioId: audio.id, receiverEmail: recipient.email, permission }))
+    ))),
     onSuccess: () => {
-      show('Shared', `${uploadedAudio.originalName} was shared with ${recipients.length} recipient${recipients.length === 1 ? '' : 's'}.`);
+      show('Shared', `${uploadedAudios.length} file${uploadedAudios.length === 1 ? '' : 's'} shared with ${recipients.length} recipient${recipients.length === 1 ? '' : 's'}.`);
       setRecipients([]);
       qc.invalidateQueries({ queryKey: ['sent'] });
-      uploadedDetails.refetch();
     }
   });
-  const uploadUpdatePermission = useMutation({
-    mutationFn: ({ shareId, nextPermission }) => shareService.updatePermission(shareId, nextPermission),
-    onSuccess: () => {
-      show('Rule updated', 'Receiver access was changed.');
-      uploadedDetails.refetch();
-      qc.invalidateQueries({ queryKey: ['sent'] });
-    }
-  });
-  const uploadRevoke = useMutation({
-    mutationFn: (shareId) => shareService.remove(shareId, 'everyone'),
-    onSuccess: () => {
-      show('Access revoked', 'The receiver can no longer access this file.');
-      uploadedDetails.refetch();
-      qc.invalidateQueries({ queryKey: ['sent'] });
-    }
-  });
-  const uploadApplyAll = useMutation({
-    mutationFn: (nextPermission) => shareService.applyPermissionToAudio(uploadedAudio.id, nextPermission),
-    onSuccess: (data) => {
-      show('Applied to all', data.message);
-      uploadedDetails.refetch();
-      qc.invalidateQueries({ queryKey: ['sent'] });
-    }
-  });
-  const uploadStopSharing = useMutation({
-    mutationFn: () => shareService.stopSharingAudio(uploadedAudio.id),
-    onSuccess: (data) => {
-      show('Sharing stopped', data.message);
-      uploadedDetails.refetch();
-      qc.invalidateQueries({ queryKey: ['sent'] });
-    }
-  });
+  const selectedTotalSize = files.reduce((total, item) => total + item.size, 0);
+
+  function setSelectedFiles(fileList) {
+    setFiles(Array.from(fileList || []));
+    setProgress(0);
+  }
 
   return (
     <div className="grid gap-5">
       <h1 className="text-2xl sm:text-3xl font-bold dark:text-white">Upload</h1>
       <Card>
-        <div onDrop={(e) => { e.preventDefault(); setFile(e.dataTransfer.files[0]); }} onDragOver={(e) => e.preventDefault()} className="grid cursor-pointer place-items-center rounded-lg border-2 border-dashed border-teal-300 p-6 sm:p-10 text-center" onClick={() => inputRef.current.click()}>
+        <div onDrop={(e) => { e.preventDefault(); setSelectedFiles(e.dataTransfer.files); }} onDragOver={(e) => e.preventDefault()} className="grid cursor-pointer place-items-center rounded-lg border-2 border-dashed border-teal-300 p-6 sm:p-10 text-center" onClick={() => inputRef.current.click()}>
           <UploadCloud className="mb-3 h-10 w-10 sm:h-12 sm:w-12 text-teal-600" />
-          <p className="font-semibold text-sm sm:text-base dark:text-white break-all sm:break-normal">{file ? file.name : 'Drop audio here or browse'}</p>
-          <p className="text-xs sm:text-sm text-slate-500">MP3, WAV, OGG, WEBM, AAC up to the configured limit</p>
-          <input ref={inputRef} hidden type="file" accept="audio/*" onChange={(e) => setFile(e.target.files[0])} />
+          <p className="font-semibold text-sm sm:text-base dark:text-white break-all sm:break-normal">{files.length ? `${files.length} file${files.length === 1 ? '' : 's'} selected` : 'Drop audio, image, or video files here or browse'}</p>
+          <p className="text-xs sm:text-sm text-slate-500">Audio, image, and video files up to the configured limit</p>
+          <input ref={inputRef} hidden multiple type="file" accept="audio/*,image/*,video/*" onChange={(e) => setSelectedFiles(e.target.files)} />
         </div>
+        {files.length > 0 && (
+          <div className="mt-4 grid gap-2 rounded-md border border-slate-200 p-3 text-sm dark:border-slate-700">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <p className="font-medium dark:text-white">Selected files</p>
+              <p className="text-slate-500">{(selectedTotalSize / 1024 / 1024).toFixed(2)} MB total</p>
+            </div>
+            <div className="grid max-h-44 gap-2 overflow-auto pr-1">
+              {files.map((item) => (
+                <div key={`${item.name}-${item.size}-${item.lastModified}`} className="flex min-w-0 items-center gap-2 rounded-md bg-slate-50 px-3 py-2 dark:bg-slate-900/70">
+                  <MediaFileIcon file={{ mimeType: item.type }} />
+                  <span className="min-w-0 flex-1 truncate" title={item.name}>{item.name}</span>
+                  <span className="shrink-0 text-xs text-slate-500">{(item.size / 1024 / 1024).toFixed(2)} MB</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {progress > 0 && <div className="mt-4 h-2 rounded bg-slate-200"><div className="h-full rounded bg-teal-600" style={{ width: `${progress}%` }} /></div>}
-        <Button className="mt-4 w-full sm:w-auto" disabled={!file} loading={mutation.isPending} onClick={() => mutation.mutate()}>Encrypt and upload</Button>
+        <Button className="mt-4 w-full sm:w-auto" disabled={!files.length} loading={mutation.isPending} onClick={() => mutation.mutate()}>Encrypt and upload</Button>
       </Card>
-      {uploadedAudio && (
+      {uploadedAudios.length > 0 && (
         <Card className="grid gap-4">
           <div>
-            <h2 className="text-lg sm:text-xl font-semibold dark:text-white">Share this upload</h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300 truncate" title={uploadedAudio.originalName}>{uploadedAudio.originalName}</p>
+            <h2 className="text-lg sm:text-xl font-semibold dark:text-white">Share uploaded files</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300">{uploadedAudios.length} encrypted file{uploadedAudios.length === 1 ? '' : 's'} ready</p>
+          </div>
+          <div className="grid gap-2">
+            {uploadedAudios.map((audio) => (
+              <FileCard
+                key={audio.id}
+                audio={audio}
+                actions={<Button className="w-full sm:w-auto" variant="secondary" onClick={() => location.assign(`/app/audio/${audio.id}`)}>Open details</Button>}
+              />
+            ))}
           </div>
           <RecipientPicker selected={recipients} onChange={setRecipients} />
-          <ExistingReceivers
-            shares={uploadedDetails.data?.receivers || []}
-            applying={uploadApplyAll.isPending}
-            onPermission={(shareId, nextPermission) => uploadUpdatePermission.mutate({ shareId, nextPermission })}
-            onRevoke={(shareId) => uploadRevoke.mutate(shareId)}
-            onApplyAll={(nextPermission) => uploadApplyAll.mutate(nextPermission)}
-            onStopSharing={() => uploadStopSharing.mutate()}
-          />
           <Select label="Permission" value={permission} onChange={(e) => setPermission(e.target.value)}>
-            <option value="download">Play, download, and re-share</option>
-            <option value="listen">Play only</option>
+            <option value="download">{permissionLabel('download')}</option>
+            <option value="listen">{permissionLabel('listen')}</option>
           </Select>
           <div className="flex flex-col sm:flex-row flex-wrap gap-2">
-            <Button className="w-full sm:w-auto" disabled={recipients.length === 0} loading={shareMutation.isPending} onClick={() => shareMutation.mutate()}>Share now</Button>
-            <Button className="w-full sm:w-auto" variant="secondary" onClick={() => location.assign(`/app/audio/${uploadedAudio.id}`)}>Open details</Button>
+            <Button className="w-full sm:w-auto" disabled={recipients.length === 0} loading={shareMutation.isPending} onClick={() => shareMutation.mutate()}>Share all now</Button>
           </div>
         </Card>
       )}
@@ -447,8 +477,7 @@ export function Upload() {
 export function SharedWithMe() {
   const { show } = useToast();
   const [password, setPassword] = useState('');
-  const [playerUrl, setPlayerUrl] = useState('');
-  const [nowPlaying, setNowPlaying] = useState('');
+  const [preview, setPreview] = useState(null);
   const query = useQuery({ queryKey: ['received'], queryFn: shareService.received });
   const qc = useQueryClient();
   const removeShare = useMutation({
@@ -461,11 +490,10 @@ export function SharedWithMe() {
 
   async function decrypt(share, mode = 'download') {
     const blob = await audioService.decrypt({ shareId: share.id, password });
-    if (mode === 'play') {
-      if (playerUrl) URL.revokeObjectURL(playerUrl);
-      setPlayerUrl(URL.createObjectURL(blob));
-      setNowPlaying(share.audio.originalName);
-      show('Ready to play', share.audio.originalName);
+    if (mode === 'view') {
+      if (preview?.url) URL.revokeObjectURL(preview.url);
+      setPreview({ url: URL.createObjectURL(blob), file: share.audio });
+      show(primaryAction(share.audio).ready, share.audio.originalName);
       return;
     }
     saveBlob(blob, share.audio.originalName);
@@ -477,48 +505,51 @@ export function SharedWithMe() {
     <div className="grid gap-5">
       <h1 className="text-2xl sm:text-3xl font-bold dark:text-white">Shared with me</h1>
       <Input label="Password for private key unlock" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      {playerUrl && <Card><p className="mb-2 text-sm font-medium dark:text-white truncate" title={nowPlaying}>Playing {nowPlaying}</p><audio controls className="w-full" src={playerUrl} /></Card>}
+      {preview && <Card><p className="mb-2 text-sm font-medium dark:text-white truncate" title={preview.file.originalName}>{primaryAction(preview.file).viewing} {preview.file.originalName}</p><MediaPreview url={preview.url} file={preview.file} /></Card>}
       {query.data?.shares?.length ? (
         // <div className="flex-row sm:flex-col ">
         <div className="grid gap-3 grid-cols-1 md:grid-cols-2 xxl:grid-cols-3">
           {
-            query.data.shares.map((share) => (
-              <FileCard key={share.id} audio={share.audio} viewed={undefined} meta={`From ${share.sender?.fullName || share.sender?.email || 'Unknown sender'}`} actions={
-                <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full">
-                  <Button
-                    className={`w-full sm:w-auto sm:flex-1 min-w-0 `}
-                    disabled={!password}
-                    onClick={() => {
-                      decrypt(share, "play")
-                      show("Just a few more moments loading most awited Audio! for you ")
-                    }}
-                  >
-                    <Play className="h-4 w-4 shrink-0" />
-                    Play
-                  </Button>
+            query.data.shares.map((share) => {
+              const action = primaryAction(share.audio);
+              return (
+                <FileCard key={share.id} audio={share.audio} viewed={undefined} meta={`From ${share.sender?.fullName || share.sender?.email || 'Unknown sender'}`} actions={
+                  <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full">
+                    <Button
+                      className={`w-full sm:w-auto sm:flex-1 min-w-0 `}
+                      disabled={!password}
+                      onClick={() => {
+                        decrypt(share, "view")
+                        show(`Loading ${mediaLabel(share.audio).toLowerCase()}`, share.audio.originalName)
+                      }}
+                    >
+                      <action.Icon className="h-4 w-4 shrink-0" />
+                      {action.label}
+                    </Button>
 
-                  <Button
-                    variant="secondary"
-                    className="w-full sm:w-auto sm:flex-1 min-w-0"
-                    disabled={!password || share.permission !== "download"}
-                    onClick={() => decrypt(share)}
-                  >
-                    <Download className="h-4 w-4 shrink-0" />
-                    Download
-                  </Button>
+                    <Button
+                      variant="secondary"
+                      className="w-full sm:w-auto sm:flex-1 min-w-0"
+                      disabled={!password || share.permission !== "download"}
+                      onClick={() => decrypt(share)}
+                    >
+                      <Download className="h-4 w-4 shrink-0" />
+                      Download
+                    </Button>
 
-                  <Button
-                    variant="danger"
-                    className="w-full sm:w-auto sm:flex-1 min-w-0 whitespace-nowrap"
-                    onClick={() => removeShare.mutate(share.id)}
-                  >
-                    <Trash2 className="h-4 w-4 shrink-0" />
-                    Delete for me
-                  </Button>
-                </div>
-              }
-              />
-            ))
+                    <Button
+                      variant="danger"
+                      className="w-full sm:w-auto sm:flex-1 min-w-0 whitespace-nowrap"
+                      onClick={() => removeShare.mutate(share.id)}
+                    >
+                      <Trash2 className="h-4 w-4 shrink-0" />
+                      Delete for me
+                    </Button>
+                  </div>
+                }
+                />
+              );
+            })
           }
         </div>
       ) : <EmptyState icon={Inbox} title="Nothing received" body="Shared files from other registered users appear here." />
@@ -631,7 +662,7 @@ export function AudioDetails() {
   const [recipients, setRecipients] = useState([]);
   const [permission, setPermission] = useState('download');
   const [password, setPassword] = useState('');
-  const [playerUrl, setPlayerUrl] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
   const [confirm, setConfirm] = useState(false);
   const { show } = useToast();
   const { user } = useAuth();
@@ -682,10 +713,10 @@ export function AudioDetails() {
 
   async function decrypt(mode = 'download') {
     const blob = await audioService.decrypt({ audioId: id, password });
-    if (mode === 'play') {
-      if (playerUrl) URL.revokeObjectURL(playerUrl);
-      setPlayerUrl(URL.createObjectURL(blob));
-      show('Ready to play', audio.data.audio.originalName);
+    if (mode === 'view') {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(URL.createObjectURL(blob));
+      show(primaryAction(audio.data.audio).ready, audio.data.audio.originalName);
       return;
     }
     saveBlob(blob, audio.data.audio.originalName);
@@ -693,6 +724,7 @@ export function AudioDetails() {
 
   if (audio.isLoading) return <Skeleton className="h-40" />;
   const detailReceivers = isOwner ? audio.data.receivers || [] : audio.data.share ? [audio.data.share] : [];
+  const action = primaryAction(audio.data.audio);
   return (
     <div className="grid gap-5">
       <h1 className="text-2xl sm:text-3xl font-bold dark:text-white break-all sm:break-normal">{audio.data.audio.originalName}</h1>
@@ -704,19 +736,20 @@ export function AudioDetails() {
           {detailReceivers.length === 1 && <p className="truncate" title={personLabel(detailReceivers[0].receiver)}>Receiver: {personLabel(detailReceivers[0].receiver)}</p>}
           {detailReceivers.length > 1 && <p className="truncate" title={detailReceivers.map((share) => personLabel(share.receiver)).join(', ')}>Receiver: {personLabel(detailReceivers[0].receiver)} +{detailReceivers.length - 1} more</p>}
           {audio.data.share && <p className="flex items-center gap-2">Status: <SeenTick viewed={audio.data.share.viewed} /> {audio.data.share.viewed ? 'Seen' : 'Received'}</p>}
+          <p>Type: {mediaLabel(audio.data.audio)}</p>
           <p>Stored encrypted at {new Date(audio.data.audio.uploadDate).toLocaleString()}</p>
         </div>
-        {!isOwner && <Input label="Your password for play, download, or re-share" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />}
-        {playerUrl && <audio controls className="w-full" src={playerUrl} />}
+        {!isOwner && <Input label="Your password for view, download, or re-share" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        {previewUrl && <MediaPreview url={previewUrl} file={audio.data.audio} />}
         <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
-          <Button className="w-full sm:w-auto" disabled={!isOwner && !password} onClick={() => decrypt('play')}><Play className="h-4 w-4" />Play</Button>
+          <Button className="w-full sm:w-auto" disabled={!isOwner && !password} onClick={() => decrypt('view')}><action.Icon className="h-4 w-4" />{action.label}</Button>
           <Button className="w-full sm:w-auto" variant="secondary" disabled={!isOwner && !password} onClick={() => decrypt()}><Download className="h-4 w-4" />Download</Button>
           {isOwner && <Button className="w-full sm:w-auto" variant="danger" onClick={() => setConfirm(true)}><Trash2 className="h-4 w-4" />Delete</Button>}
         </div>
         <RecipientPicker selected={recipients} onChange={setRecipients} />
         <Select label="Permission" value={permission} onChange={(e) => setPermission(e.target.value)}>
-          <option value="download">Play, download, and re-share</option>
-          <option value="listen">Play only</option>
+          <option value="download">{permissionLabel('download')}</option>
+          <option value="listen">{permissionLabel('listen')}</option>
         </Select>
         <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
           <Button className="w-full sm:w-auto" disabled={recipients.length === 0 || (!isOwner && !password)} onClick={() => share.mutate()} loading={share.isPending}>Share</Button>
@@ -732,7 +765,7 @@ export function AudioDetails() {
           />
         )}
       </Card>
-      <ConfirmDialog open={confirm} title="Delete encrypted audio?" body="This removes the encrypted file and all shares." confirmLabel="Delete" onCancel={() => setConfirm(false)} onConfirm={() => remove.mutate()} />
+      <ConfirmDialog open={confirm} title="Delete encrypted file?" body="This removes the encrypted file and all shares." confirmLabel="Delete" onCancel={() => setConfirm(false)} onConfirm={() => remove.mutate()} />
     </div>
   );
 }
@@ -744,9 +777,9 @@ export function Profile() {
   const { show } = useToast();
   const avatarOptions = [
     '',
-    'https://api.dicebear.com/9.x/initials/svg?seed=AudioLock',
-    'https://api.dicebear.com/9.x/identicon/svg?seed=AudioLock',
-    'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=AudioLock'
+    'https://api.dicebear.com/9.x/initials/svg?seed=Kryptostorage',
+    'https://api.dicebear.com/9.x/identicon/svg?seed=Kryptostorage',
+    'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=Kryptostorage'
   ];
   async function save() {
     const data = await userService.update({ fullName, profileImage });

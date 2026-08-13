@@ -1,15 +1,15 @@
-# AudioLock Share
+# Kryptostorage
 
-AudioLock Share is a full-stack encrypted audio sharing app built with React, Vite, Express, MongoDB, JWT cookies, bcrypt, RSA-4096 key pairs, and AES-256-GCM encrypted storage.
+Kryptostorage is a full-stack encrypted media sharing app built with React, Vite, Express, MongoDB, JWT cookies, bcrypt, RSA-4096 key pairs, and AES-256-GCM encrypted storage.
 
 ## Features
 
 - Account registration, login, logout, refresh tokens, password reset with a one-time recovery phrase, password change, and account deletion.
 - HTTP-only access and refresh cookies, CSRF header checks, Helmet, CORS, rate limiting, request sanitization, HPP protection, bcrypt hashing, and audit logs.
 - Per-user RSA-4096 public/private keys. Private keys are encrypted with a password-derived AES-256-GCM key.
-- Audio files are encrypted before storage with a random AES-256-GCM key per file.
+- Audio, image, and video files can be uploaded in batches and are encrypted before storage with a random AES-256-GCM key per file.
 - Sharing wraps the file key for the recipient using RSA-OAEP SHA-256.
-- Upload, drag-and-drop, listing, sorting, search, sent/received shares, decrypt/download, profile, settings, admin stats, dark mode, toasts, confirmation dialogs, empty states, and responsive UI.
+- Upload, drag-and-drop, listing, sorting, search, sent/received shares, decrypt/view/play/download, profile, settings, admin stats, dark mode, toasts, confirmation dialogs, empty states, and responsive UI.
 
 ## Prerequisites
 
@@ -40,7 +40,7 @@ Seeded users:
 - `asha@example.com`
 - `dev@example.com`
 
-Password: `AudioLock#2026`
+Password: `Kryptostorage#2026`
 Recovery phrase: `anchor brisk copper dawn ember frost garden harbor ivory jungle keystone lantern`
 
 ## Production Notes

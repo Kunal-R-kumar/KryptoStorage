@@ -1,5 +1,5 @@
 {
-  "name": "audiolock-share-server",
+  "name": "kryptostorage-server",
   "version": "1.0.0",
   "type": "module",
   "main": "src/server.js",

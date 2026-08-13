@@ -8,7 +8,7 @@ import { audit } from '../services/auditService.js';
 
 export const createShare = asyncHandler(async (req, res) => {
   const audio = await AudioFile.findOne({ _id: req.body.audioId, deleted: false });
-  if (!audio) throw new AppError('Audio not found', 404);
+  if (!audio) throw new AppError('File not found', 404);
   const receiver = await User.findOne({ email: req.body.receiverEmail });
   if (!receiver) throw new AppError('Recipient not found', 404);
 
@@ -78,7 +78,7 @@ export const updateSharePermission = asyncHandler(async (req, res) => {
 
 export const applyPermissionToAudioShares = asyncHandler(async (req, res) => {
   const audio = await AudioFile.findOne({ _id: req.params.audioId, deleted: false });
-  if (!audio) throw new AppError('Audio not found', 404);
+  if (!audio) throw new AppError('File not found', 404);
   const isOwner = audio.owner.toString() === req.user.id;
   const result = await Share.updateMany(
     {
@@ -96,7 +96,7 @@ export const applyPermissionToAudioShares = asyncHandler(async (req, res) => {
 
 export const stopSharingAudio = asyncHandler(async (req, res) => {
   const audio = await AudioFile.findOne({ _id: req.params.audioId, deleted: false });
-  if (!audio) throw new AppError('Audio not found', 404);
+  if (!audio) throw new AppError('File not found', 404);
   const isOwner = audio.owner.toString() === req.user.id;
   const result = await Share.deleteMany({
     audio: audio.id,

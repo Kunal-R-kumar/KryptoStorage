@@ -9,7 +9,7 @@ let csrfToken = '';
 
 function emitToast(title, body, type = 'info') {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('audiolock-toast', { detail: { title, body, type } }));
+    window.dispatchEvent(new CustomEvent('kryptostorage-toast', { detail: { title, body, type } }));
   }
 }
 

@@ -1,4 +1,4 @@
-# AudioLock Share API
+# Kryptostorage API
 
 Base URL: `/api`
 
@@ -23,14 +23,14 @@ All mutating requests require the `x-csrf-token` header. Fetch a token with `GET
 - `PUT /users/me` body: `{ fullName?, profileImage? }`
 - `GET /users/search?q=term`
 
-## Audio
+## Media
 
-- `POST /audio/upload` multipart field: `audio`
+- `POST /audio/upload` multipart field: `audio`; accepts one or more files in the same request.
 - `GET /audio?page=1&limit=12&sort=newest&q=voice`
 - `GET /audio/:id`
 - `DELETE /audio/:id`
 - `POST /audio/decrypt` body: `{ shareId?, audioId?, password }`
-  - Returns decrypted audio bytes when the requesting user has a valid share.
+  - Returns decrypted audio, image, or video bytes when the requesting user has a valid share.
 
 ## Sharing
 

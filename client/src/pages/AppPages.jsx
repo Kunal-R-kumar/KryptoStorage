@@ -815,12 +815,14 @@ export function Settings() {
   const [confirmChange, setConfirmChange] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const { show } = useToast();
-  const { logout, setUser } = useAuth();
+  const { setUser } = useAuth();
   async function change() {
     if (newPassword !== confirmPassword) return show('Password mismatch', 'Confirm password must match the new password.', 'error');
     if (!confirmChange) return show('Confirm change', 'Check the confirmation box before changing password.', 'error');
     await authService.changePassword({ currentPassword, newPassword });
     show('Password changed');
+    setUser(null);
+    location.assign('/login');
   }
   async function logoutAllDevices() {
     await authService.logoutAll();
@@ -829,7 +831,7 @@ export function Settings() {
   }
   async function deleteAccount() {
     await authService.deleteAccount();
-    await logout();
+    setUser(null);
     location.assign('/');
   }
   return (
@@ -844,7 +846,7 @@ export function Settings() {
         </div>
       </Card>
       <Card className="grid gap-3"><h2 className="font-semibold dark:text-white">Danger zone</h2>
-        <Button className="w-full sm:w-auto" variant="secondary" onClick={logoutAllDevices}>Logout </Button>
+        <Button className="w-full sm:w-auto" variant="secondary" onClick={logoutAllDevices}>Logout all devices</Button>
         <Button className="w-full sm:w-auto" variant="danger" onClick={() => setConfirm(true)}><ShieldAlert className="h-4 w-4" />Delete account</Button>
       </Card>
       <ConfirmDialog open={confirm} title="Delete account?" body="All uploaded files, shares, and account data will be removed." confirmLabel="Delete account" onCancel={() => setConfirm(false)} onConfirm={deleteAccount} />

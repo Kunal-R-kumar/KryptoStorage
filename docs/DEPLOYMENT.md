@@ -7,16 +7,14 @@
 5. Use `STORAGE_DRIVER=cloudinary` with Cloudinary credentials.
 6. Use a managed MongoDB database with backup retention.
 7. Set `CLIENT_URL` to the deployed frontend origin.
-8. Enable secure cookies by running with `NODE_ENV=production`.
-9. Monitor API errors, auth failures, storage failures, and audit logs.
-10. Rotate secrets periodically and after suspected compromise.
+8. Monitor API errors, auth failures, storage failures, and audit logs.
+9. Rotate secrets periodically and after suspected compromise.
 
 Security controls included in the codebase:
 
 - bcrypt password and recovery phrase hashing with a configurable pepper.
-- HTTP-only token cookies and short-lived access tokens.
+- Bearer-token authorization and short-lived access tokens.
 - Refresh token rotation and token version invalidation.
-- SameSite cookies and CSRF token validation.
 - Helmet, CORS allowlist, rate limiting, XSS sanitization, NoSQL sanitization, and HPP mitigation.
 - AES-256-GCM file encryption before object storage.
 - RSA-OAEP SHA-256 file-key wrapping for recipients.

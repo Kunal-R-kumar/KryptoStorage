@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const required = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'COOKIE_SECRET', 'PASSWORD_PEPPER'];
+const required = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'PASSWORD_PEPPER'];
 
 if (process.env.NODE_ENV === 'production') {
   for (const key of required) {
@@ -19,7 +19,6 @@ export const env = {
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret-change-before-production',
   accessTokenTtl: process.env.ACCESS_TOKEN_TTL || '15m',
   refreshTokenTtl: process.env.REFRESH_TOKEN_TTL || '7d',
-  cookieSecret: process.env.COOKIE_SECRET || 'dev-cookie-secret',
   passwordPepper: process.env.PASSWORD_PEPPER || 'dev-pepper',
   storageDriver: process.env.STORAGE_DRIVER || 'local',
   maxFileMb: Number(process.env.MAX_FILE_MB || 25),

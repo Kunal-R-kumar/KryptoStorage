@@ -1,11 +1,29 @@
 import axios from 'axios';
 
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
-  withCredentials: true
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 });
 
-let csrfToken = '';
+const ACCESS_TOKEN_KEY = 'kryptostorage.accessToken';
+const REFRESH_TOKEN_KEY = 'kryptostorage.refreshToken';
+
+export function getAccessToken() {
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function getRefreshToken() {
+  return localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function setAuthTokens({ accessToken, refreshToken }) {
+  if (accessToken) localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+}
+
+export function clearAuthTokens() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
 
 function emitToast(title, body, type = 'info') {
   if (typeof window !== 'undefined') {
@@ -13,17 +31,10 @@ function emitToast(title, body, type = 'info') {
   }
 }
 
-export async function ensureCsrfToken() {
-  if (csrfToken) return csrfToken;
-  const { data } = await http.get('/csrf-token');
-  csrfToken = data.csrfToken;
-  return csrfToken;
-}
-
-http.interceptors.request.use(async (config) => {
-  const method = config.method?.toUpperCase();
-  if (method && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    config.headers['x-csrf-token'] = await ensureCsrfToken();
+http.interceptors.request.use((config) => {
+  const accessToken = getAccessToken();
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
   }
   return config;
 });
@@ -40,8 +51,14 @@ http.interceptors.response.use(
   async (error) => {
     const original = error.config;
     if (error.response?.status === 401 && !original._retry && !original.url?.includes('/auth/')) {
+      const refreshToken = getRefreshToken();
+      if (!refreshToken) {
+        clearAuthTokens();
+        return Promise.reject(error);
+      }
       original._retry = true;
-      await http.post('/auth/refresh');
+      const { data } = await http.post('/auth/refresh', { refreshToken });
+      setAuthTokens(data);
       return http(original);
     }
     const message = error.response?.data?.message || error.message || 'Something went wrong.';

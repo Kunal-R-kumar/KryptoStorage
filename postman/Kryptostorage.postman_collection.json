@@ -5,18 +5,15 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:5000/api" },
-    { "key": "csrfToken", "value": "" }
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
   ],
   "item": [
-    {
-      "name": "CSRF Token",
-      "request": { "method": "GET", "url": "{{baseUrl}}/csrf-token" }
-    },
     {
       "name": "Register",
       "request": {
         "method": "POST",
-        "header": [{ "key": "x-csrf-token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{baseUrl}}/auth/register",
         "body": { "mode": "raw", "raw": "{\"fullName\":\"Asha Rao\",\"email\":\"asha@example.com\",\"password\":\"Kryptostorage#2026\"}" }
       }
@@ -25,40 +22,77 @@
       "name": "Login",
       "request": {
         "method": "POST",
-        "header": [{ "key": "x-csrf-token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{baseUrl}}/auth/login",
         "body": { "mode": "raw", "raw": "{\"email\":\"asha@example.com\",\"password\":\"Kryptostorage#2026\"}" }
       }
     },
     {
+      "name": "Refresh",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/refresh",
+        "body": { "mode": "raw", "raw": "{\"refreshToken\":\"{{refreshToken}}\"}" }
+      }
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "Logout All Devices",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/auth/logout-all"
+      }
+    },
+    {
       "name": "Me",
-      "request": { "method": "GET", "url": "{{baseUrl}}/users/me" }
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/users/me"
+      }
     },
     {
       "name": "Upload Audio",
       "request": {
         "method": "POST",
-        "header": [{ "key": "x-csrf-token", "value": "{{csrfToken}}" }],
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
         "url": "{{baseUrl}}/audio/upload",
         "body": { "mode": "formdata", "formdata": [{ "key": "audio", "type": "file", "src": "" }] }
       }
     },
     {
       "name": "List Audio",
-      "request": { "method": "GET", "url": "{{baseUrl}}/audio" }
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/audio"
+      }
     },
     {
       "name": "Create Share",
       "request": {
         "method": "POST",
-        "header": [{ "key": "x-csrf-token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
         "url": "{{baseUrl}}/share",
         "body": { "mode": "raw", "raw": "{\"audioId\":\"replace\",\"receiverEmail\":\"dev@example.com\",\"permission\":\"download\"}" }
       }
     },
     {
       "name": "Received Shares",
-      "request": { "method": "GET", "url": "{{baseUrl}}/share/received" }
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/share/received"
+      }
     }
   ]
 }

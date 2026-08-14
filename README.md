@@ -1,11 +1,11 @@
 # Kryptostorage
 
-Kryptostorage is a full-stack encrypted media sharing app built with React, Vite, Express, MongoDB, JWT cookies, bcrypt, RSA-4096 key pairs, and AES-256-GCM encrypted storage.
+Kryptostorage is a full-stack encrypted media sharing app built with React, Vite, Express, MongoDB, JWT bearer tokens, bcrypt, RSA-4096 key pairs, and AES-256-GCM encrypted storage.
 
 ## Features
 
 - Account registration, login, logout, refresh tokens, password reset with a one-time recovery phrase, password change, and account deletion.
-- HTTP-only access and refresh cookies, CSRF header checks, Helmet, CORS, rate limiting, request sanitization, HPP protection, bcrypt hashing, and audit logs.
+- Access and refresh JWTs, bearer-token authorization, Helmet, CORS, rate limiting, request sanitization, HPP protection, bcrypt hashing, and audit logs.
 - Per-user RSA-4096 public/private keys. Private keys are encrypted with a password-derived AES-256-GCM key.
 - Audio, image, and video files can be uploaded in batches and are encrypted before storage with a random AES-256-GCM key per file.
 - Sharing wraps the file key for the recipient using RSA-OAEP SHA-256.
@@ -45,9 +45,9 @@ Recovery phrase: `anchor brisk copper dawn ember frost garden harbor ivory jungl
 
 ## Production Notes
 
-- Set long random `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `COOKIE_SECRET`, and `PASSWORD_PEPPER`.
+- Set long random `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `PASSWORD_PEPPER`.
 - Set `STORAGE_DRIVER=cloudinary` and Cloudinary credentials.
-- Serve both apps over HTTPS so secure cookies and transport protection are active.
+- Serve both apps over HTTPS so tokens and media bytes are protected in transit.
 - Configure `CLIENT_URL` to the exact frontend origin.
 - Use MongoDB Atlas or a managed MongoDB instance with backups and network restrictions.
 

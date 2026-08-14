@@ -124,7 +124,7 @@ export function Login() {
     navigate('/app');
   }
   return (
-    <AuthShell title="Welcome back to Kryptostorage." body="Access your encrypted media vault with HTTP-only token cookies.">
+    <AuthShell title="Welcome back to Kryptostorage." body="Access your encrypted media vault with bearer-token authentication.">
       <form onSubmit={handleSubmit(submit)} className="grid gap-4">
         <Input label="Email" type="email" {...register('email')} error={errors.email?.message} />
         <PasswordInput label="Password" {...register('password')} error={errors.password?.message} />

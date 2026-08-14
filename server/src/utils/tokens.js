@@ -3,7 +3,11 @@ import crypto from 'crypto';
 import { env } from '../config/env.js';
 
 export function signAccessToken(user) {
-  return jwt.sign({ sub: user.id, role: user.role }, env.jwtAccessSecret, { expiresIn: env.accessTokenTtl });
+  return jwt.sign(
+    { sub: user.id, role: user.role, tokenVersion: user.tokenVersion },
+    env.jwtAccessSecret,
+    { expiresIn: env.accessTokenTtl }
+  );
 }
 
 export function signRefreshToken(user, tokenVersion) {

@@ -2,16 +2,19 @@
 
 Base URL: `/api`
 
-All mutating requests require the `x-csrf-token` header. Fetch a token with `GET /csrf-token`; the same value is also set in the `csrfToken` cookie.
+Authenticated requests require `Authorization: Bearer <accessToken>`. Use `POST /auth/refresh` with a refresh token to rotate and receive a new token pair.
 
 ## Authentication
 
 - `POST /auth/register` body: `{ fullName, email, password }`
-  - Returns `{ user, recoveryPhrase }`. The recovery phrase is shown only once.
+  - Returns `{ user, accessToken, refreshToken, recoveryPhrase }`. The recovery phrase is shown only once.
 - `POST /auth/login` body: `{ email, password }`
-  - Sets HTTP-only access and refresh cookies.
+  - Returns `{ user, accessToken, refreshToken }`.
 - `POST /auth/logout`
-- `POST /auth/refresh`
+  - Requires `Authorization: Bearer <accessToken>`. Invalidates the stored refresh token for the current session.
+- `POST /auth/logout-all`
+  - Requires `Authorization: Bearer <accessToken>`. Increments the token version so existing access and refresh tokens stop working.
+- `POST /auth/refresh` body: `{ refreshToken }`
 - `POST /auth/forgot-password` body: `{ email }`
 - `POST /auth/reset-password` body: `{ email, recoveryPhrase, newPassword }`
 - `POST /auth/change-password` body: `{ currentPassword, newPassword }`

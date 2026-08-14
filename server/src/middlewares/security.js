@@ -11,8 +11,7 @@ export const helmetMiddleware = helmet({
 });
 
 export const corsMiddleware = cors({
-  origin: env.clientUrl,
-  credentials: true
+  origin: env.clientUrl
 });
 
 export const apiLimiter = rateLimit({

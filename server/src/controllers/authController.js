@@ -9,16 +9,12 @@ import { signAccessToken, signRefreshToken, tokenHash, verifyRefreshToken } from
 import { audit } from '../services/auditService.js';
 import { deleteEncrypted } from '../storage/cloudinaryStorage.js';
 
-const cookieBase = {
-  httpOnly: true,
-  sameSite: 'strict',
-  secure: process.env.NODE_ENV === 'production',
-  signed: false
-};
-
-function setAuthCookies(res, user, refreshToken) {
-  res.cookie('accessToken', signAccessToken(user), { ...cookieBase, maxAge: 15 * 60 * 1000 });
-  res.cookie('refreshToken', refreshToken, { ...cookieBase, path: '/api/auth/refresh', maxAge: 7 * 24 * 60 * 60 * 1000 });
+function authPayload(user, refreshToken) {
+  return {
+    user,
+    accessToken: signAccessToken(user),
+    refreshToken
+  };
 }
 
 export const register = asyncHandler(async (req, res) => {
@@ -40,8 +36,7 @@ export const register = asyncHandler(async (req, res) => {
   user.refreshTokenHash = tokenHash(refreshToken);
   await user.save();
   await audit(req, 'auth.register', { email });
-  setAuthCookies(res, user, refreshToken);
-  res.status(201).json({ user, recoveryPhrase });
+  res.status(201).json({ ...authPayload(user, refreshToken), recoveryPhrase });
 });
 
 export const login = asyncHandler(async (req, res) => {
@@ -52,8 +47,7 @@ export const login = asyncHandler(async (req, res) => {
   user.refreshTokenHash = tokenHash(refreshToken);
   await user.save();
   await audit(req, 'auth.login');
-  setAuthCookies(res, user, refreshToken);
-  res.json({ user });
+  res.json(authPayload(user, refreshToken));
 });
 
 export const logout = asyncHandler(async (req, res) => {
@@ -62,8 +56,6 @@ export const logout = asyncHandler(async (req, res) => {
     await req.user.save();
     await audit(req, 'auth.logout');
   }
-  res.clearCookie('accessToken');
-  res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
   res.status(204).send();
 });
 
@@ -72,13 +64,11 @@ export const logoutAll = asyncHandler(async (req, res) => {
   req.user.tokenVersion += 1;
   await req.user.save();
   await audit(req, 'auth.logout_all');
-  res.clearCookie('accessToken');
-  res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
   res.status(204).send();
 });
 
 export const refresh = asyncHandler(async (req, res) => {
-  const token = req.cookies.refreshToken;
+  const token = req.body.refreshToken;
   if (!token) throw new AppError('Refresh token required', 401);
   const payload = verifyRefreshToken(token);
   const user = await User.findById(payload.sub).select('+refreshTokenHash');
@@ -88,8 +78,7 @@ export const refresh = asyncHandler(async (req, res) => {
   const nextRefreshToken = signRefreshToken(user, user.tokenVersion);
   user.refreshTokenHash = tokenHash(nextRefreshToken);
   await user.save();
-  setAuthCookies(res, user, nextRefreshToken);
-  res.json({ user });
+  res.json(authPayload(user, nextRefreshToken));
 });
 
 export const forgotPassword = asyncHandler(async (req, res) => {
@@ -129,7 +118,5 @@ export const deleteAccount = asyncHandler(async (req, res) => {
   await AudioFile.deleteMany({ owner: req.user.id });
   await User.findByIdAndDelete(req.user.id);
   await audit(req, 'auth.delete_account');
-  res.clearCookie('accessToken');
-  res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
   res.status(204).send();
 });

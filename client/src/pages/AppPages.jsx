@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, Download, Eye, FileAudio, FileImage, FileVideo, Info, Inbox, Play, Search, Send, Trash2, UploadCloud, Users, ShieldAlert } from 'lucide-react';
+import { CheckCheck, Download, Eye, FileAudio, FileImage, FileVideo, Info, Inbox, Play, Plus, Search, Send, Trash2, UploadCloud, Users, ShieldAlert } from 'lucide-react';
 import { audioService } from '../services/audioService';
 import { shareService } from '../services/shareService';
 import { userService } from '../services/userService';
@@ -410,8 +410,29 @@ export function Upload() {
   });
   const selectedTotalSize = files.reduce((total, item) => total + item.size, 0);
 
-  function setSelectedFiles(fileList) {
-    setFiles(Array.from(fileList || []));
+  function fileKey(file) {
+    return `${file.name}-${file.size}-${file.lastModified}`;
+  }
+
+  function addSelectedFiles(fileList) {
+    const pickedFiles = Array.from(fileList || []);
+    if (!pickedFiles.length) return;
+    setFiles((current) => {
+      const existingKeys = new Set(current.map(fileKey));
+      const nextFiles = pickedFiles.filter((file) => !existingKeys.has(fileKey(file)));
+      return [...current, ...nextFiles];
+    });
+    setProgress(0);
+  }
+
+  function removeSelectedFile(file) {
+    const key = fileKey(file);
+    setFiles((current) => current.filter((item) => fileKey(item) !== key));
+    setProgress(0);
+  }
+
+  function clearSelectedFiles() {
+    setFiles([]);
     setProgress(0);
   }
 
@@ -419,11 +440,11 @@ export function Upload() {
     <div className="grid gap-5">
       <h1 className="text-2xl sm:text-3xl font-bold dark:text-white">Upload</h1>
       <Card>
-        <div onDrop={(e) => { e.preventDefault(); setSelectedFiles(e.dataTransfer.files); }} onDragOver={(e) => e.preventDefault()} className="grid cursor-pointer place-items-center rounded-lg border-2 border-dashed border-teal-300 p-6 sm:p-10 text-center" onClick={() => inputRef.current.click()}>
+        <div onDrop={(e) => { e.preventDefault(); addSelectedFiles(e.dataTransfer.files); }} onDragOver={(e) => e.preventDefault()} className="grid cursor-pointer place-items-center rounded-lg border-2 border-dashed border-teal-300 p-6 sm:p-10 text-center" onClick={() => inputRef.current.click()}>
           <UploadCloud className="mb-3 h-10 w-10 sm:h-12 sm:w-12 text-teal-600" />
           <p className="font-semibold text-sm sm:text-base dark:text-white break-all sm:break-normal">{files.length ? `${files.length} file${files.length === 1 ? '' : 's'} selected` : 'Drop audio, image, or video files here or browse'}</p>
-          <p className="text-xs sm:text-sm text-slate-500">Audio, image, and video files up to the configured limit</p>
-          <input ref={inputRef} hidden multiple type="file" accept="audio/*,image/*,video/*" onChange={(e) => setSelectedFiles(e.target.files)} />
+          <p className="text-xs sm:text-sm text-slate-500">Select multiple files at once, or add them one by one. </p>
+          <input ref={inputRef} hidden multiple type="file" accept="audio/*,image/*,video/*" onChange={(e) => { addSelectedFiles(e.target.files); e.target.value = ''; }} />
         </div>
         {files.length > 0 && (
           <div className="mt-4 grid gap-2 rounded-md border border-slate-200 p-3 text-sm dark:border-slate-700">
@@ -433,12 +454,19 @@ export function Upload() {
             </div>
             <div className="grid max-h-44 gap-2 overflow-auto pr-1">
               {files.map((item) => (
-                <div key={`${item.name}-${item.size}-${item.lastModified}`} className="flex min-w-0 items-center gap-2 rounded-md bg-slate-50 px-3 py-2 dark:bg-slate-900/70">
+                <div key={fileKey(item)} className="flex min-w-0 items-center gap-2 rounded-md bg-slate-50 px-3 py-2 dark:bg-slate-900/70">
                   <MediaFileIcon file={{ mimeType: item.type }} />
                   <span className="min-w-0 flex-1 truncate" title={item.name}>{item.name}</span>
                   <span className="shrink-0 text-xs text-slate-500">{(item.size / 1024 / 1024).toFixed(2)} MB</span>
+                  <button type="button" aria-label={`Remove ${item.name}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-200 hover:text-rose-600 dark:hover:bg-slate-800" onClick={() => removeSelectedFile(item)}>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
               ))}
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => inputRef.current.click()}><Plus className="h-4 w-4" />Add more files</Button>
+              <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={clearSelectedFiles}>Clear selection</Button>
             </div>
           </div>
         )}

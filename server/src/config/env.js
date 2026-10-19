@@ -3,6 +3,23 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const required = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'PASSWORD_PEPPER'];
+const emailJsKeys = [
+  'EMAILJS_SERVICE_ID',
+  'EMAILJS_TEMPLATE_ID',
+  'EMAILJS_PUBLIC_KEY',
+  'EMAILJS_PRIVATE_KEY',
+  'ERROR_ALERT_TO_EMAIL'
+];
+const emailJsValues = Object.fromEntries(emailJsKeys.map((key) => [key, process.env[key] || '']));
+const configuredEmailJsValues = Object.values(emailJsValues).filter(Boolean).length;
+const mongoYoutubeOnlyValue = process.env.ERROR_ALERTS_MONGO_YOUTUBE_ONLY?.trim().toLowerCase();
+const mongoYoutubeOnly = mongoYoutubeOnlyValue === undefined || mongoYoutubeOnlyValue === ''
+  ? true
+  : ['true', '1', 'yes', 'on'].includes(mongoYoutubeOnlyValue);
+
+if (configuredEmailJsValues > 0 && configuredEmailJsValues < emailJsKeys.length) {
+  throw new Error(`EmailJS error alerts require all of these environment variables: ${emailJsKeys.join(', ')}`);
+}
 
 if (process.env.NODE_ENV === 'production') {
   for (const key of required) {
@@ -33,5 +50,14 @@ export const env = {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
     apiKey: process.env.CLOUDINARY_API_KEY,
     apiSecret: process.env.CLOUDINARY_API_SECRET
+  },
+  emailJs: {
+    serviceId: emailJsValues.EMAILJS_SERVICE_ID,
+    templateId: emailJsValues.EMAILJS_TEMPLATE_ID,
+    publicKey: emailJsValues.EMAILJS_PUBLIC_KEY,
+    privateKey: emailJsValues.EMAILJS_PRIVATE_KEY,
+    recipient: emailJsValues.ERROR_ALERT_TO_EMAIL,
+    enabled: configuredEmailJsValues === emailJsKeys.length,
+    mongoYoutubeOnly
   }
 };

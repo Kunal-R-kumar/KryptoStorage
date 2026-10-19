@@ -1,7 +1,8 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { CloudUpload, FolderDown, Github, HardDrive, LogOut, Mail, Moon, Phone, Send, Settings, Shield, Sun, User, Gauge, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar, Button } from '../components/ui';
+import { Brand } from '../components/Brand';
 import { useAuth } from '../context/AuthContext';
 
 const nav = [
@@ -35,7 +36,7 @@ export function AppLayout() {
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#ccfbf1,transparent_32%),linear-gradient(135deg,#f8fafc,#eef2ff_48%,#ecfeff)] text-slate-950 dark:bg-[radial-gradient(circle_at_top_left,#134e4a,transparent_30%),linear-gradient(135deg,#020617,#111827_55%,#042f2e)] dark:text-white">
       <header className="sticky top-0 z-30 border-b border-white/30 bg-white/70 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/70">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-          <Link to="/app" className="flex items-center gap-2 font-bold"><Shield className="h-6 w-6 text-teal-600" />Kryptostorage</Link>
+          <Brand to="/app" icon={Shield} className="font-bold" iconClassName="h-6 w-6" />
           <div className="flex items-center gap-2">
             <div className="relative hidden sm:block">
               <Button size="sm" variant="ghost" onClick={() => setContactOpen((open) => !open)} title="Contact developer">

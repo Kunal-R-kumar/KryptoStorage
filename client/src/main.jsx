@@ -6,6 +6,7 @@ import './styles/index.css';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
+import { SeoHead } from './components/SeoHead';
 import { AppLayout } from './layouts/AppLayout';
 import { ForgotPassword, Landing, Login, RecoveryPhrase, Register, ResetPassword } from './pages/AuthPages';
 import { Admin, AudioDetails, Dashboard, MyUploads, NotFound, Profile, Settings, SharedByMe, SharedWithMe, Upload } from './pages/AppPages';
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <SeoHead />
         <ToastProvider>
           <AuthProvider>
             <Routes>

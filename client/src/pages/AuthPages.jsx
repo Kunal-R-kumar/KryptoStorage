@@ -4,12 +4,13 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { Github, Mail, Moon, Phone, ShieldCheck, Sun, Vault } from 'lucide-react';
+import { Github, Mail, Moon, Phone, Sun, Vault } from 'lucide-react';
 import { Button, Card, Input, PasswordInput, Textarea } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import { useToast } from '../context/ToastContext';
 import { usePasswordStrength } from '../hooks/usePasswordStrength';
+import { Brand } from '../components/Brand';
 
 const password = z.string().min(10).regex(/[A-Z]/).regex(/[a-z]/).regex(/\d/).regex(/[^A-Za-z0-9]/);
 const registerSchema = z.object({
@@ -39,7 +40,7 @@ function AuthShell({ title, body, children }) {
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#99f6e4,transparent_30%),linear-gradient(135deg,#f8fafc,#eef2ff,#f0fdfa)] dark:bg-[radial-gradient(circle_at_top_left,#115e59,transparent_30%),linear-gradient(135deg,#020617,#111827,#042f2e)]">
       <header className="sticky top-0 z-30 border-b border-white/40 bg-white/70 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 text-lg font-bold text-slate-950 dark:text-white"><ShieldCheck className="h-7 w-7 text-teal-600" />Kryptostorage</Link>
+          <Brand className="text-lg font-bold text-slate-950 dark:text-white" />
           <div className="flex items-center gap-2">
             <div className="relative">
               <Button size="sm" variant="ghost" onClick={() => setContactOpen((open) => !open)} title="Contact developer">

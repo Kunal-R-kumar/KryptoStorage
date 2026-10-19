@@ -22,6 +22,13 @@ export const env = {
   passwordPepper: process.env.PASSWORD_PEPPER || 'dev-pepper',
   storageDriver: process.env.STORAGE_DRIVER || 'local',
   maxFileMb: Number(process.env.MAX_FILE_MB || 25),
+  mysterySpellHash: process.env.MYSTERY_SPELL_HASH || '',
+  youtube: {
+    clientId: process.env.YOUTUBE_OAUTH_CLIENT_ID || '',
+    clientSecret: process.env.YOUTUBE_OAUTH_CLIENT_SECRET || '',
+    refreshToken: process.env.YOUTUBE_OAUTH_REFRESH_TOKEN || '',
+    playlistId: process.env.MYSTERY_YOUTUBE_PLAYLIST_ID || ''
+  },
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
     apiKey: process.env.CLOUDINARY_API_KEY,

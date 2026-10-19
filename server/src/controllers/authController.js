@@ -7,6 +7,7 @@ import { compareSecret, createUserKeyPair, decryptPrivateKey, encryptPrivateKey,
 import { generateRecoveryPhrase } from "../utils/recoveryWords.js";
 import { signAccessToken, signRefreshToken, tokenHash, verifyRefreshToken } from "../utils/tokens.js";
 import { audit } from "../services/auditService.js";
+import { closeMysterySpellSessionsForUser } from "../services/mysterySpellService.js";
 import { deleteEncrypted } from "../storage/cloudinaryStorage.js";
 
 function authPayload(user, refreshToken) {
@@ -52,6 +53,7 @@ export const login = asyncHandler(async (req, res) => {
 
 export const logout = asyncHandler(async (req, res) => {
   if (req.user) {
+    await closeMysterySpellSessionsForUser(req.user.id);
     req.user.refreshTokenHash = undefined;
     await req.user.save();
     await audit(req, "auth.logout");
@@ -60,6 +62,7 @@ export const logout = asyncHandler(async (req, res) => {
 });
 
 export const logoutAll = asyncHandler(async (req, res) => {
+  await closeMysterySpellSessionsForUser(req.user.id);
   req.user.refreshTokenHash = undefined;
   req.user.tokenVersion += 1;
   await req.user.save();
@@ -75,10 +78,11 @@ export const refresh = asyncHandler(async (req, res) => {
   if (!user || user.tokenVersion !== payload.tokenVersion || user.refreshTokenHash !== tokenHash(token)) {
     throw new AppError("Invalid refresh token", 401);
   }
+  const mysterySessionClosed = await closeMysterySpellSessionsForUser(user.id);
   const nextRefreshToken = signRefreshToken(user, user.tokenVersion);
   user.refreshTokenHash = tokenHash(nextRefreshToken);
   await user.save();
-  res.json(authPayload(user, nextRefreshToken));
+  res.json({ ...authPayload(user, nextRefreshToken), mysterySessionClosed });
 });
 
 export const forgotPassword = asyncHandler(async (req, res) => {
@@ -91,6 +95,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   const { email, recoveryPhrase, newPassword } = req.body;
   const user = await User.findOne({ email }).select("+recoveryHash");
   if (!user || !(await compareSecret(recoveryPhrase, user.recoveryHash))) throw new AppError("Invalid recovery details", 401);
+  await closeMysterySpellSessionsForUser(user.id);
   const keys = createUserKeyPair(newPassword);
   user.passwordHash = await hashSecret(newPassword);
   user.encryptedPrivateKey = keys.encryptedPrivateKey;
@@ -106,6 +111,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   if (!(await compareSecret(req.body.currentPassword, user.passwordHash)))
     throw new AppError("Current password is incorrect", 401);
   const privateKey = decryptPrivateKey(user.encryptedPrivateKey, req.body.currentPassword);
+  await closeMysterySpellSessionsForUser(user.id);
   user.passwordHash = await hashSecret(req.body.newPassword);
   user.encryptedPrivateKey = encryptPrivateKey(privateKey, req.body.newPassword);
   user.tokenVersion += 1;
@@ -115,6 +121,7 @@ export const changePassword = asyncHandler(async (req, res) => {
 });
 
 export const deleteAccount = asyncHandler(async (req, res) => {
+  await closeMysterySpellSessionsForUser(req.user.id);
   const files = await AudioFile.find({ owner: req.user.id });
   for (const file of files) await deleteEncrypted(file);
   await Share.deleteMany({ $or: [{ sender: req.user.id }, { receiver: req.user.id }] });

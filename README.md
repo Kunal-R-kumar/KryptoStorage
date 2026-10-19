@@ -10,6 +10,7 @@ Kryptostorage is a full-stack encrypted media sharing app built with React, Vite
 - Audio, image, and video files can be uploaded in batches and are encrypted before storage with a random AES-256-GCM key per file.
 - Sharing wraps the file key for the recipient using RSA-OAEP SHA-256.
 - Upload, drag-and-drop, listing, sorting, search, sent/received shares, decrypt/view/play/download, profile, settings, admin stats, dark mode, toasts, confirmation dialogs, empty states, and responsive UI.
+- The profile mystery card can unlock a configured YouTube playlist after server-side spell verification; the configured videos are made unlisted temporarily and restored to private when access ends or expires.
 
 ## Prerequisites
 
@@ -46,8 +47,10 @@ Recovery phrase: `anchor brisk copper dawn ember frost garden harbor ivory jungl
 ## Production Notes
 
 - Set long random `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `PASSWORD_PEPPER`.
+- Configure the mystery playlist's spell hash and YouTube OAuth credentials in `server/.env`; see [Mystery playlist configuration](./docs/API.md#mystery-playlist-configuration).
 - Set `STORAGE_DRIVER=cloudinary` and Cloudinary credentials.
 - Serve both apps over HTTPS so tokens and media bytes are protected in transit.
+- Keep the backend online for mystery playlist expirations to be applied on schedule.
 - Configure `CLIENT_URL` to the exact frontend origin.
 - Use MongoDB Atlas or a managed MongoDB instance with backups and network restrictions.
 

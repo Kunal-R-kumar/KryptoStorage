@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCheck, Download, Eye, FileAudio, FileImage, FileVideo, Info, Inbox, Play, Plus, Search, Send, Trash2, UploadCloud, Users, ShieldAlert } from 'lucide-react';
@@ -6,6 +6,7 @@ import { audioService } from '../services/audioService';
 import { shareService } from '../services/shareService';
 import { userService } from '../services/userService';
 import { authService } from '../services/authService';
+import { http } from '../api/http';
 import { Avatar, Button, Card, ConfirmDialog, EmptyState, Input, PasswordInput, Select, Skeleton } from '../components/ui';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -802,7 +803,64 @@ export function Profile() {
   const { user, setUser } = useAuth();
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [profileImage, setProfileImage] = useState(user?.profileImage || '');
+  const [magicspell, setMagicspell] = useState('');
+  const [spellCardFlipped, setSpellCardFlipped] = useState(false);
+  const [mysteryAccess, setMysteryAccess] = useState(null);
+  const [mysteryTab, setMysteryTab] = useState('videos');
+  const [selectedMysteryVideo, setSelectedMysteryVideo] = useState(null);
+  const [playerLoaded, setPlayerLoaded] = useState(false);
+  const [spellLoading, setSpellLoading] = useState(false);
+  const [spellError, setSpellError] = useState('');
+  const [playerKey, setPlayerKey] = useState(0);
+  const [revealMysteryCounter, setRevealMysteryCounter] = useState(0);
+  const mysterySessionRef = useRef(null);
   const { show } = useToast();
+  useEffect(() => {
+    function closeMysterySpellOnPageExit() {
+      const sessionId = mysterySessionRef.current;
+      if (!sessionId) return;
+
+      mysterySessionRef.current = null;
+      const baseUrl = (http.defaults.baseURL || '').replace(/\/$/, '');
+      const endpoint = `${baseUrl}/users/me/mystery-spell/close`;
+      const body = new URLSearchParams({ sessionId });
+      if (navigator.sendBeacon?.(endpoint, body)) return;
+
+      fetch(endpoint, { method: 'POST', body, keepalive: true })
+        .catch((error) => console.error('Could not close the mystery spell session on page exit', error));
+    }
+
+    window.addEventListener('pagehide', closeMysterySpellOnPageExit);
+    return () => window.removeEventListener('pagehide', closeMysterySpellOnPageExit);
+  }, []);
+  useEffect(() => {
+    function handleMysterySpellClosed() {
+      mysterySessionRef.current = null;
+      setMysteryAccess(null);
+      setMysteryTab('player');
+      setSelectedMysteryVideo(null);
+      setPlayerLoaded(false);
+      setSpellCardFlipped(false);
+    }
+    window.addEventListener('kryptostorage-mystery-spell-closed', handleMysterySpellClosed);
+    return () => window.removeEventListener('kryptostorage-mystery-spell-closed', handleMysterySpellClosed);
+  }, []);
+  useEffect(() => {
+    if (!mysteryAccess) return undefined;
+
+    const remainingMs = Math.max(0, new Date(mysteryAccess.expiresAt).getTime() - Date.now());
+    const timeout = window.setTimeout(() => {
+      mysterySessionRef.current = null;
+      setMysteryAccess(null);
+      setMysteryTab('player');
+      setSelectedMysteryVideo(null);
+      setPlayerLoaded(false);
+      setSpellCardFlipped(false);
+      show('Mystery spell expired', 'The configured videos have returned to private.');
+    }, remainingMs);
+    return () => window.clearTimeout(timeout);
+  }, [mysteryAccess, show]);
+
   const avatarOptions = [
     '',
     'https://api.dicebear.com/9.x/initials/svg?seed=Kryptostorage',
@@ -814,26 +872,351 @@ export function Profile() {
     setUser(data.user);
     show('Profile updated');
   }
-  return (
-    <div className="grid gap-5">
-      <h1 className="text-2xl sm:text-3xl font-bold dark:text-white">Profile</h1>
-      <Card className="grid gap-4">
-        <div className="grid place-items-center gap-2">
-          <Avatar src={profileImage} name={fullName} size="lg" />
-          <p className="max-w-full truncate font-semibold dark:text-white" title={fullName}>{fullName || 'Your profile'}</p>
+
+  async function revealMysteryPlaylist(event) {
+    event.preventDefault();
+    setSpellLoading(true);
+    setSpellError('');
+    try {
+      const access = await userService.openMysterySpell(magicspell);
+      mysterySessionRef.current = access.sessionId;
+      setMysteryAccess(access);
+      setMysteryTab('videos');
+      setSelectedMysteryVideo(null);
+      setPlayerLoaded(false);
+      setMagicspell('');
+      setSpellCardFlipped(true);
+    } catch (error) {
+      setSpellError(error.response?.data?.message || 'Could not verify the mystery spell.');
+    } finally {
+      setSpellLoading(false);
+    }
+  }
+
+  async function hideMysteryPlaylist() {
+    const sessionId = mysterySessionRef.current;
+    if (!sessionId) return;
+    setSpellLoading(true);
+    setSpellError('');
+    try {
+      await userService.closeMysterySpell(sessionId);
+      mysterySessionRef.current = null;
+      setMysteryAccess(null);
+      setMysteryTab('player');
+      setSelectedMysteryVideo(null);
+      setPlayerLoaded(false);
+      setSpellCardFlipped(false);
+    } catch (error) {
+      setSpellError(error.response?.data?.message || 'Could not make the videos private.');
+    } finally {
+      setSpellLoading(false);
+    }
+  }
+
+return (
+  <div className="grid gap-5">
+    <h1
+      className="cursor-pointer select-none text-2xl font-bold dark:text-white sm:text-3xl"
+      onClick={() => {
+        setRevealMysteryCounter((prev) => prev + 1);
+      }}
+    >
+      Profile
+    </h1>
+
+    <div
+      className="relative transition-[min-height] duration-700"
+      style={{
+        perspective: '1200px',
+        minHeight:
+          revealMysteryCounter >= 5
+            ? 'min(70vh, 700px)'
+            : undefined,
+      }}
+    >
+      <div
+        className="relative h-full transition-transform duration-700"
+        style={{
+          transformStyle: 'preserve-3d',
+          transform:
+            revealMysteryCounter >= 5
+              ? 'rotateY(180deg)'
+              : 'rotateY(0deg)',
+        }}
+      >
+        <div
+          className="relative"
+          style={{
+            backfaceVisibility: 'hidden',
+          }}
+        >
+          <Card className="grid gap-4">
+            <div className="grid place-items-center gap-2">
+              <Avatar
+                src={profileImage}
+                name={fullName}
+                size="lg"
+              />
+
+              <p
+                className="max-w-full truncate font-semibold dark:text-white"
+                title={fullName}
+              >
+                {fullName || 'Your profile'}
+              </p>
+            </div>
+
+            <Input
+              label="Full name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+            />
+
+            <Select
+              label="Profile image preset"
+              value={
+                avatarOptions.includes(profileImage)
+                  ? profileImage
+                  : ''
+              }
+              onChange={(e) => setProfileImage(e.target.value)}
+            >
+              <option value="">User icon</option>
+              <option value={avatarOptions[1]}>
+                Initials avatar
+              </option>
+              <option value={avatarOptions[2]}>
+                Identicon avatar
+              </option>
+              <option value={avatarOptions[3]}>
+                Bot avatar
+              </option>
+            </Select>
+
+            <Input
+              label="Custom profile image URL"
+              value={profileImage}
+              onChange={(e) => setProfileImage(e.target.value)}
+            />
+
+            <Button
+              className="w-full justify-self-start sm:w-auto"
+              onClick={save}
+            >
+              Save profile image
+            </Button>
+          </Card>
         </div>
-        <Input label="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-        <Select label="Profile image preset" value={avatarOptions.includes(profileImage) ? profileImage : ''} onChange={(e) => setProfileImage(e.target.value)}>
-          <option value="">User icon</option>
-          <option value={avatarOptions[1]}>Initials avatar</option>
-          <option value={avatarOptions[2]}>Identicon avatar</option>
-          <option value={avatarOptions[3]}>Bot avatar</option>
-        </Select>
-        <Input label="Custom profile image URL" value={profileImage} onChange={(e) => setProfileImage(e.target.value)} />
-        <Button className="w-full sm:w-auto justify-self-start" onClick={save}>Save profile image</Button>
-      </Card>
+
+        <div
+          className="absolute inset-0"
+          style={{
+            backfaceVisibility: 'hidden',
+            transform: 'rotateY(180deg)',
+          }}
+        >
+          <Card className="grid gap-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold dark:text-white">
+                  Mystery playlist
+                </h2>
+
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  Enter the mystery spell to unlock the playlist.
+                </p>
+              </div>
+
+              <Button
+                type="button"
+                variant="secondary"
+                className={"min-w-0 shrink-0 "}
+                onClick={() => {
+                  setRevealMysteryCounter(0);
+                  setSpellError('');
+                  setMagicspell('');
+                }}
+              >
+                Turn back
+              </Button>
+            </div>
+
+            <div className="min-h-0 flex-1">
+              {mysteryAccess ? (
+                <div className="flex h-full min-h-[320px] flex-col">
+                  <div className="mb-4 flex flex-wrap p-3 gap-3">
+                    <div>
+                      <h3 className="font-semibold dark:text-white">
+                        The playlist is unlocked
+                      </h3>
+
+                      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                        Videos return to private when this tab closes
+                        or after one hour.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setPlayerLoaded(false);
+                          setPlayerKey((k) => k + 1);
+                        }}
+                      >
+                        Refresh player
+                      </Button>
+
+                      <Button
+                        variant="secondary"
+                        onClick={hideMysteryPlaylist}
+                        loading={spellLoading}
+                      >
+                        Lock playlist
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="mb-4 flex gap-2 border-b border-slate-200 dark:border-slate-700" role="tablist" aria-label="Mystery playlist">
+                    <button
+                      type="button"
+                      role="tab"
+                      id="mystery-player-tab"
+                      aria-selected={mysteryTab === 'player'}
+                      aria-controls="mystery-player-panel"
+                      onClick={() => {
+                        setPlayerLoaded(false);
+                        setMysteryTab('player');
+                      }}
+                      className={`border-b-2 px-4 py-2 text-sm font-medium ${mysteryTab === 'player' ? 'border-teal-600 text-teal-700 dark:text-teal-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-white'}`}
+                    >
+                      YouTube player
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      id="mystery-videos-tab"
+                      aria-selected={mysteryTab === 'videos'}
+                      aria-controls="mystery-videos-panel"
+                      onClick={() => setMysteryTab('videos')}
+                      className={`border-b-2 px-4 py-2 text-sm font-medium ${mysteryTab === 'videos' ? 'border-teal-600 text-teal-700 dark:text-teal-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-white'}`}
+                    >
+                      Playlist videos ({mysteryAccess.playlistVideos.length})
+                    </button>
+                  </div>
+
+                  {mysteryTab === 'player' ? (
+                    <div
+                      className="flex min-h-0 flex-1 items-center justify-center"
+                      role="tabpanel"
+                      id="mystery-player-panel"
+                      aria-labelledby="mystery-player-tab"
+                    >
+                      <div className="relative w-full max-w-5xl">
+                        {!playerLoaded && (
+                          <div className="absolute inset-0 z-10 grid place-items-center rounded-xl bg-slate-950 text-sm text-white">
+                            Loading YouTube player…
+                          </div>
+                        )}
+                        <iframe
+                          key={`${playerKey}-${selectedMysteryVideo || 'playlist'}`}
+                          className="h-[min(60vh,520px)] w-full rounded-xl bg-black shadow-xl"
+                          src={selectedMysteryVideo
+                            ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(selectedMysteryVideo)}`
+                            : `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(mysteryAccess.playlistId)}`}
+                          title={selectedMysteryVideo
+                            ? mysteryAccess.playlistVideos.find((video) => video.id === selectedMysteryVideo)?.title || 'Mystery playlist video'
+                            : 'Mystery YouTube playlist'}
+                          loading="lazy"
+                          onLoad={() => setPlayerLoaded(true)}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          referrerPolicy="strict-origin-when-cross-origin"
+                          allowFullScreen
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="grid max-h-[min(60vh,520px)] gap-3 overflow-y-auto pr-1 sm:grid-cols-2"
+                      role="tabpanel"
+                      id="mystery-videos-panel"
+                      aria-labelledby="mystery-videos-tab"
+                    >
+                      {mysteryAccess.playlistVideos.map((video) => (
+                        <button
+                          key={video.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedMysteryVideo(video.id);
+                            setPlayerLoaded(false);
+                            setMysteryTab('player');
+                          }}
+                          className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 p-2 text-left transition hover:border-teal-500 hover:bg-teal-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                        >
+                          {video.thumbnail ? (
+                            <img
+                              className="h-16 w-28 shrink-0 rounded object-cover"
+                              src={video.thumbnail}
+                              alt=""
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span className="grid h-16 w-28 shrink-0 place-items-center rounded bg-slate-200 dark:bg-slate-800">
+                              <Play className="h-6 w-6 text-slate-500" />
+                            </span>
+                          )}
+                          <span className="line-clamp-2 min-w-0 text-sm font-medium dark:text-white">
+                            {video.title}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex min-h-[320px] items-start ">
+                  <form
+                    className="grid w-full max-w-xl gap-4 pt-6"
+                    onSubmit={revealMysteryPlaylist}
+                  >
+                    <div>
+                      <h3 className="text-lg font-semibold dark:text-white">
+                        What is the mystery spell?
+                      </h3>
+
+                      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                        The playlist unlocks only after the server
+                        verifies it.
+                      </p>
+                    </div>
+
+                    <PasswordInput
+                      label="Mystery spell"
+                      value={magicspell}
+                      onChange={(event) => setMagicspell(event.target.value)}
+                      error={spellError}
+                      required
+                    />                   
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="submit"
+                        loading={spellLoading}
+                        disabled={!magicspell}
+                      >
+                        Reveal playlist
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
     </div>
-  );
+  </div>
+);
+
 }
 
 export function Settings() {

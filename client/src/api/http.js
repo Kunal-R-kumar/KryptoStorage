@@ -42,7 +42,12 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response) => {
     const method = response.config.method?.toUpperCase();
-    if (method && !['GET', 'HEAD', 'OPTIONS'].includes(method) && !response.config.url?.includes('/auth/refresh')) {
+    if (
+      method &&
+      !['GET', 'HEAD', 'OPTIONS'].includes(method) &&
+      !response.config.url?.includes('/auth/refresh') &&
+      !response.config.url?.includes('/mystery-spell/')
+    ) {
       const message = response.data?.message || response.data?.audio?.originalName || 'Action completed successfully.';
       emitToast('Success', message, 'success');
     }
@@ -50,7 +55,12 @@ http.interceptors.response.use(
   },
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retry && !original.url?.includes('/auth/')) {
+    if (
+      error.response?.status === 401 &&
+      !original._retry &&
+      !original.url?.includes('/auth/') &&
+      !original.url?.includes('/mystery-spell/')
+    ) {
       const refreshToken = getRefreshToken();
       if (!refreshToken) {
         clearAuthTokens();
@@ -59,11 +69,16 @@ http.interceptors.response.use(
       original._retry = true;
       const { data } = await http.post('/auth/refresh', { refreshToken });
       setAuthTokens(data);
+      if (data.mysterySessionClosed) {
+        window.dispatchEvent(new Event('kryptostorage-mystery-spell-closed'));
+      }
       return http(original);
     }
     const message = error.response?.data?.message || error.message || 'Something went wrong.';
     const details = error.response?.data?.details;
-    emitToast('Error', Array.isArray(details) && details[0]?.message ? details[0].message : message, 'error');
+    if (!original.url?.includes('/mystery-spell/')) {
+      emitToast('Error', Array.isArray(details) && details[0]?.message ? details[0].message : message, 'error');
+    }
     return Promise.reject(error);
   }
 );
